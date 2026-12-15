@@ -16,11 +16,7 @@ const TOKEN_KEY = "admin_apna_rojgar_token";
 type SessionValue = {
   ready: boolean;
   user: AdminUser | null;
-  signIn: (
-    mobile: string,
-    otp?: string,
-    otpSessionId?: string,
-  ) => Promise<{ next: "otp"; otpSessionId?: string } | { next: "ok" }>;
+  signIn: (mobile: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 };
@@ -79,36 +75,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile, signOut]);
 
-  const signIn = useCallback(
-    async (mobile: string, otp?: string, otpSessionId?: string) => {
-      const response = await apiRequest<{
-        step?: string;
-        token?: string;
-        otpSessionId?: string;
-        user?: AdminUser & { isAdmin?: boolean };
-      }>("/auth/login", {
-        method: "POST",
-        token: null,
-        body: {
-          mobile,
-          ...(otp ? { otp, otpSessionId } : {}),
-          source: "android",
-        },
-      });
+  const signIn = useCallback(async (mobile: string, password: string) => {
+    const response = await apiRequest<{
+      token?: string;
+      user?: AdminUser & { isAdmin?: boolean };
+    }>("/auth/admin-login", {
+      method: "POST",
+      token: null,
+      body: { mobile, password },
+    });
 
-      if (!otp || response.step === "OTP_SENT") {
-        return { next: "otp" as const, otpSessionId: response.otpSessionId };
-      }
-      if (!response.token || !isAdminAccount(response.user)) {
-        throw new Error("Only an admin can sign in to Admin - Apna Rojgar.");
-      }
-      setMemoryToken(response.token);
-      await SecureStore.setItemAsync(TOKEN_KEY, response.token);
-      setUser(response.user || null);
-      return { next: "ok" as const };
-    },
-    [],
-  );
+    if (!response.token || !isAdminAccount(response.user)) {
+      throw new Error("Only an admin can sign in to Admin - Apna Rojgar.");
+    }
+    setMemoryToken(response.token);
+    await SecureStore.setItemAsync(TOKEN_KEY, response.token);
+    setUser(response.user || null);
+  }, []);
 
   const value = useMemo(
     () => ({

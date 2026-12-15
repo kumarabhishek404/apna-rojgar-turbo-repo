@@ -17,11 +17,8 @@ import { Banner, Field, PrimaryButton } from "@/components/ui";
 export default function LoginScreen() {
   const { user, signIn } = useSession();
   const [mobile, setMobile] = useState("");
-  const [otp, setOtp] = useState("");
-  const [otpSessionId, setOtpSessionId] = useState<string | undefined>();
-  const [step, setStep] = useState<"mobile" | "otp">("mobile");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (user) return <Redirect href="/(tabs)/users" />;
@@ -32,20 +29,14 @@ export default function LoginScreen() {
       setError("Enter a 10-digit mobile number.");
       return;
     }
-    if (step === "otp" && otp.trim().length < 4) {
-      setError("Enter the OTP sent to this mobile.");
+    if (password.trim().length < 4) {
+      setError("Enter your admin password.");
       return;
     }
     setBusy(true);
     setError("");
-    setInfo("");
     try {
-      const result = await signIn(digits, step === "otp" ? otp.trim() : undefined, otpSessionId);
-      if (result.next === "otp") {
-        setOtpSessionId(result.otpSessionId);
-        setStep("otp");
-        setInfo("OTP sent. Only an admin account can continue.");
-      }
+      await signIn(digits, password);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed");
     } finally {
@@ -59,7 +50,7 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
           <Image source={require("../assets/logo.png")} style={styles.logo} />
           <Text style={styles.title}>Admin - Apna Rojgar</Text>
-          <Text style={styles.subtitle}>Users, services, analytics, and error logs for admins.</Text>
+          <Text style={styles.subtitle}>Sign in with your admin mobile and password.</Text>
           <View style={styles.card}>
             <Field
               label="Admin mobile"
@@ -68,30 +59,15 @@ export default function LoginScreen() {
               placeholder="10-digit mobile"
               keyboardType="phone-pad"
             />
-            {step === "otp" ? (
-              <Field
-                label="OTP"
-                value={otp}
-                onChangeText={setOtp}
-                placeholder="6-digit code"
-                keyboardType="number-pad"
-              />
-            ) : null}
+            <Field
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Admin password"
+              secureTextEntry
+            />
             {error ? <Banner text={error} /> : null}
-            {info ? <Banner text={info} tone="ok" /> : null}
-            <PrimaryButton label={busy ? "Please wait…" : step === "otp" ? "Sign in" : "Send OTP"} onPress={submit} disabled={busy} />
-            {step === "otp" ? (
-              <PrimaryButton
-                label="Use a different number"
-                tone="ghost"
-                onPress={() => {
-                  setStep("mobile");
-                  setOtp("");
-                  setError("");
-                  setInfo("");
-                }}
-              />
-            ) : null}
+            <PrimaryButton label={busy ? "Please wait…" : "Sign in"} onPress={submit} disabled={busy} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

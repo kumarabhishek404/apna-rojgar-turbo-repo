@@ -21,6 +21,7 @@ import {
   createAdminUser,
   createAdminService,
 } from "../controllers/admin.controller.js";
+import { getAdminServiceMatches } from "../controllers/adminServiceMatches.controller.js";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 import checkAdmin from "../middlewares/checkRole.middleware.js";
 import userStatus from "../middlewares/userStatus.middleware.js";
@@ -97,6 +98,14 @@ router.get(
   userStatus,
   checkAdmin,
   getAdminAllServices
+);
+
+router.get(
+  "/services/:id/matches",
+  verifyToken,
+  userStatus,
+  checkAdmin,
+  getAdminServiceMatches
 );
 
 router.patch(

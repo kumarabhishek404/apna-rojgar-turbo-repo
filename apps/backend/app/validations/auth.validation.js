@@ -6,6 +6,22 @@ export const loginSchema = Joi.object({
   })
 });
 
+export const adminLoginSchema = Joi.object({
+  mobile: Joi.string()
+    .pattern(/^[0-9]{10}$/)
+    .required()
+    .messages({
+      "string.empty": "Mobile number is required",
+      "any.required": "Mobile number is required",
+      "string.pattern.base": "Mobile number must be 10 digits",
+    }),
+  password: Joi.string().min(4).required().messages({
+    "string.empty": "Password is required",
+    "any.required": "Password is required",
+    "string.min": "Password must be at least 4 characters",
+  }),
+});
+
 export const registerSchema = Joi.object({
   name: Joi.string().required().messages({
     "string.empty": "First name is required",

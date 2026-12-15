@@ -4,6 +4,14 @@ export const APP_METADATA_KEYS = {
   SERVICE_PROMOTION_AMOUNT: "payments.service_promotion_amount",
 };
 
+/** One document per admin: key `admin.login.<10-digit mobile>`. */
+export const ADMIN_LOGIN_KEY_PREFIX = "admin.login.";
+
+export function adminLoginKey(mobile) {
+  const digits = String(mobile || "").replace(/\D/g, "").slice(-10);
+  return digits.length === 10 ? `${ADMIN_LOGIN_KEY_PREFIX}${digits}` : "";
+}
+
 const APP_METADATA_DEFAULTS = {
   [APP_METADATA_KEYS.SERVICE_PROMOTION_AMOUNT]: {
     value: 500,
@@ -79,6 +87,66 @@ export const setMetadataValue = async (key, value, extras = {}) => {
   );
   return doc;
 };
+
+/**
+ * Password stored on an `appmetadatas` document. Two shapes are accepted so a
+ * document can be inserted by hand in MongoDB:
+ *   { key: "admin.login.9876543210", valueType: "json",
+ *     value: { mobile: "9876543210", password: "..." } }
+ *   { key: "admin.login.9876543210", valueType: "string", value: "..." }
+ */
+export function parseAdminCredential(entry, fallbackMobile = "") {
+  if (!entry) return null;
+  const fallback = String(fallbackMobile || "").replace(/\D/g, "").slice(-10);
+  const value = coerceMetadataValue(entry.value, entry.valueType || "string");
+
+  if (typeof value === "string") {
+    const password = value.trim();
+    if (!fallback || !password) return null;
+    return { mobile: fallback, password, shape: "string" };
+  }
+
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const mobile = String(value.mobile || fallback || "")
+    .replace(/\D/g, "")
+    .slice(-10);
+  const password = String(value.password || "");
+  if (mobile.length !== 10 || !password) return null;
+  return { mobile, password, shape: "json" };
+}
+
+export async function findAdminCredential(mobile) {
+  const key = adminLoginKey(mobile);
+  if (!key) return null;
+  const entry = await getMetadataEntry(key);
+  const parsed = parseAdminCredential(entry, mobile);
+  if (!parsed || parsed.mobile !== String(mobile).replace(/\D/g, "").slice(-10)) {
+    return null;
+  }
+  return parsed;
+}
+
+/** Replace a hand-entered plain password with a bcrypt hash in the same document. */
+export async function storeAdminPasswordHash(mobile, hash, shape) {
+  const key = adminLoginKey(mobile);
+  if (!key || !hash) return;
+  if (shape === "json") {
+    await AppMetadata.updateOne(
+      { key },
+      {
+        $set: {
+          "value.password": hash,
+          valueType: "json",
+        },
+      },
+    );
+    return;
+  }
+  await AppMetadata.updateOne(
+    { key },
+    { $set: { value: hash, valueType: "string" } },
+  );
+}
 
 export const getPromotionAmount = async () => {
   const amount = await getMetadataValue(

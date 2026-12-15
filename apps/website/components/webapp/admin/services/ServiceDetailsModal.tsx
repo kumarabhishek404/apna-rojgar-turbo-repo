@@ -46,9 +46,12 @@ import {
   type AdminPerson,
   type AdminService,
 } from "./adminServiceShared";
+import ServiceMatchesTab, {
+  useServiceMatches,
+} from "./ServiceMatchesTab";
 
 type Translate = (key: string, fallback?: string) => string;
-type TabId = "overview" | "applicants" | "promotion" | "technical";
+type TabId = "overview" | "applicants" | "matches" | "promotion" | "technical";
 
 const FEATURE_DAY_PRESETS = [3, 7, 15, 30] as const;
 
@@ -138,6 +141,8 @@ export default function ServiceDetailsModal({
   const status = String(service.status || "").toUpperCase();
 
   const [tab, setTab] = useState<TabId>("overview");
+  const [matchComposerOpen, setMatchComposerOpen] = useState(false);
+  const matchesQuery = useServiceMatches(service._id, tab === "matches");
   const [confirmAction, setConfirmAction] = useState<
     "cancel" | "reactivate" | null
   >(null);
@@ -152,7 +157,8 @@ export default function ServiceDetailsModal({
 
   const canCancel = status === "HIRING" || status === "PENDING";
   const canReactivate = status === "CANCELLED" && service.bookingType !== "direct";
-  const dialogBusy = confirmAction !== null || composer.open;
+  const dialogBusy =
+    confirmAction !== null || composer.open || matchComposerOpen;
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -225,6 +231,13 @@ export default function ServiceDetailsModal({
       id: "applicants",
       label: t("applicantsShort", "Applicants"),
       count: applicants.length,
+    },
+    {
+      id: "matches",
+      label: t("matches", "Matches"),
+      ...(matchesQuery.status === "ready"
+        ? { count: matchesQuery.total }
+        : {}),
     },
     { id: "promotion", label: t("promotionAndFeaturing", "Promotion & Featuring") },
     { id: "technical", label: t("technicalDetails", "Technical") },
@@ -435,6 +448,19 @@ export default function ServiceDetailsModal({
           ) : null}
           {tab === "applicants" ? (
             <ApplicantsTab applicants={applicants} t={t} />
+          ) : null}
+          {tab === "matches" ? (
+            <ServiceMatchesTab
+              service={service}
+              workTitle={workTitle || t("work", "Work")}
+              matches={matchesQuery.matches}
+              total={matchesQuery.total}
+              status={matchesQuery.status}
+              error={matchesQuery.error}
+              onRetry={matchesQuery.retry}
+              onComposerOpenChange={setMatchComposerOpen}
+              t={t}
+            />
           ) : null}
           {tab === "promotion" ? (
             <div className="space-y-4">

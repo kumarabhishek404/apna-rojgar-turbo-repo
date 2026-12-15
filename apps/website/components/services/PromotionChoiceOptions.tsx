@@ -3,11 +3,6 @@
 import { Loader2, Megaphone, Share2 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 
-export function isSandboxEnvironment(env?: string) {
-  const normalized = (env || process.env.NEXT_PUBLIC_CASHFREE_ENV || "SANDBOX").toLowerCase();
-  return normalized !== "production";
-}
-
 type Props = {
   amount: number;
   loading?: boolean;
@@ -20,13 +15,11 @@ type Props = {
 export default function PromotionChoiceOptions({
   amount,
   loading = false,
-  paymentEnvironment,
   variant = "inline",
   onPromote,
   onSubmitWithoutPromotion,
 }: Props) {
   const { t } = useLanguage();
-  const showSandboxHint = isSandboxEnvironment(paymentEnvironment);
   const isModal = variant === "modal";
 
   return (
@@ -63,25 +56,6 @@ export default function PromotionChoiceOptions({
           )}
         </p>
       </div>
-
-      {showSandboxHint ? (
-        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-xs leading-relaxed text-amber-950">
-          <p className="font-bold">{t("cashfreeSandboxTitle", "Test mode — sandbox payments")}</p>
-          <p className="mt-1.5">
-            {t(
-              "cashfreeSandboxUpiHint",
-              "Real UPI IDs and QR scans do not work in sandbox. On the Cashfree page, open Pay by UPI ID and use:",
-            )}
-          </p>
-          <p className="mt-2 font-mono font-semibold text-emerald-800">testsuccess@gocash</p>
-          <p className="mt-2 text-amber-900/90">
-            {t(
-              "cashfreeSandboxCardHint",
-              "Or choose Cards and use test card 4706131211212123, expiry 03/2028, CVV 123, OTP 111000.",
-            )}
-          </p>
-        </div>
-      ) : null}
 
       <button
         type="button"
