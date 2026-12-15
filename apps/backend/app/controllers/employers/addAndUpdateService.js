@@ -139,9 +139,7 @@ export const handleUpdateService = async (req, res) => {
 
     console.log("req.files:", req.files);
 
-    const savedImages = req.files?.images?.length
-      ? await processImages(req.files.images)
-      : service.images;
+    const savedImages = await resolveUpdatedServiceImages(req, service);
 
     const updatedService = await updateService(
       serviceId,
@@ -443,6 +441,63 @@ const processImages = async (images) => {
       }
     }),
   );
+};
+
+const MAX_SERVICE_IMAGES = 3;
+
+const parseExistingImages = (value) => {
+  if (value == null || value === "") return null;
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed)) return null;
+  return parsed
+    .map((item) => String(item || "").trim())
+    .filter((item) => /^https?:\/\//i.test(item));
+};
+
+/**
+ * Keep images the user still has selected, then append newly uploaded files.
+ * Previous images must stay until the client explicitly drops them.
+ */
+const resolveUpdatedServiceImages = async (req, service) => {
+  const currentImages = Array.isArray(service.images) ? service.images : [];
+  const hasExistingImagesField = Object.prototype.hasOwnProperty.call(
+    req.body || {},
+    "existingImages",
+  );
+  const keptImages = hasExistingImagesField
+    ? parseExistingImages(req.body.existingImages) || []
+    : currentImages;
+
+  const incomingFiles = req.files?.images || [];
+  if (keptImages.length + incomingFiles.length > MAX_SERVICE_IMAGES) {
+    throw createHttpError(
+      `Maximum ${MAX_SERVICE_IMAGES} images allowed per service`,
+      400,
+      "TOO_MANY_IMAGES",
+    );
+  }
+
+  const uploadedImages = incomingFiles.length
+    ? await processImages(incomingFiles)
+    : [];
+
+  const merged = [];
+  const seen = new Set();
+  for (const url of [...keptImages, ...uploadedImages]) {
+    const key = String(url || "").trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(key);
+  }
+
+  return merged;
 };
 
 const createServiceEntry = async (serviceData) => Service.create(serviceData);

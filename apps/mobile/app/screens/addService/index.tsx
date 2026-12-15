@@ -371,12 +371,14 @@ const AddServiceScreen = () => {
         } as any);
       });
 
-      const existingImages = images.filter((img: string) =>
-        img.startsWith("http"),
+      // Always send the kept remote URLs (including []) so the API does not
+      // drop previous images when new ones are uploaded.
+      const existingImages = (images || []).filter(
+        (img: unknown): img is string =>
+          typeof img === "string" &&
+          (img.startsWith("http://") || img.startsWith("https://")),
       );
-      if (existingImages.length) {
-        formData.append("existingImages", JSON.stringify(existingImages));
-      }
+      formData.append("existingImages", JSON.stringify(existingImages));
 
       formData.append("serviceId", id);
       formData.append("type", type);

@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
+import bcrypt from "bcryptjs";
 import logError from "../utils/addErrorLog.js";
 import { notifyAdminsOfNewUser } from "../utils/notifyAdmins.js";
 import { performance } from "perf_hooks";
@@ -13,6 +14,23 @@ import {
 } from "../utils/otpSessionCache.js";
 import { isDevOtpBypassEnabled } from "../utils/runtimeMode.js";
 import { userHasAdminAccess } from "../utils/functions.js";
+import {
+  findAdminCredential,
+  storeAdminPasswordHash,
+} from "../utils/appMetadata.service.js";
+
+function looksLikeBcryptHash(value) {
+  return /^\$2[aby]?\$\d{2}\$/.test(String(value || ""));
+}
+
+async function verifyStoredPassword(plain, stored) {
+  if (!plain || !stored) return false;
+  if (looksLikeBcryptHash(stored)) {
+    return bcrypt.compare(String(plain), String(stored));
+  }
+  // A password typed into an appmetadatas document by hand.
+  return String(plain) === String(stored);
+}
 
 const generateToken = (user) => {
   return jwt.sign({ _id: user._id }, process.env.JWT_SECRET, {
@@ -918,6 +936,104 @@ export const handleLogin = async (req, res) => {
       success: false,
       message,
       ...(errorCode ? { errorCode } : {}),
+    });
+  }
+};
+
+/**
+ * Admin app only: mobile + password (no OTP).
+ * Credentials live in `appmetadatas`, one document per admin, inserted by hand.
+ */
+export const handleAdminLogin = async (req, res) => {
+  const mobile = String(req.body?.mobile || "")
+    .replace(/\D/g, "")
+    .slice(-10);
+  const password = String(req.body?.password || "");
+
+  if (mobile.length !== 10) {
+    return res.status(400).json({
+      success: false,
+      message: "Enter a valid 10-digit mobile number",
+    });
+  }
+  if (!password.trim()) {
+    return res.status(400).json({
+      success: false,
+      message: "Password is required",
+    });
+  }
+
+  try {
+    const credential = await findAdminCredential(mobile);
+    if (!credential) {
+      return res.status(401).json({
+        success: false,
+        errorCode: "INVALID_CREDENTIALS",
+        message: "Invalid mobile or password",
+      });
+    }
+
+    const matched = await verifyStoredPassword(password, credential.password);
+    if (!matched) {
+      return res.status(401).json({
+        success: false,
+        errorCode: "INVALID_CREDENTIALS",
+        message: "Invalid mobile or password",
+      });
+    }
+
+    const user = await User.findOne({ mobile }).select(
+      "_id name gender mobile address age geoLocation locale skills notificationConsent profilePicture status savedAddresses role",
+    );
+
+    if (!user) {
+      return res.status(403).json({
+        success: false,
+        errorCode: "ADMIN_NOT_REGISTERED",
+        message:
+          "This mobile is not registered yet. Sign it up once in the app, then sign in here.",
+      });
+    }
+
+    if (user.status === "DISABLED" || user.status === "SUSPENDED") {
+      return res.status(403).json({
+        success: false,
+        errorCode: "ACCOUNT_DISABLED",
+        message: "This admin account is not active. Please contact support.",
+      });
+    }
+
+    if (!looksLikeBcryptHash(credential.password)) {
+      const hashed = await bcrypt.hash(password, 10);
+      await storeAdminPasswordHash(mobile, hashed, credential.shape);
+    }
+
+    // The appmetadatas document is the admin list. Mark the account so the
+    // rest of the admin API accepts it, without a separate role edit.
+    if (!userHasAdminAccess(user)) {
+      await User.updateOne({ _id: user._id }, { role: "ADMIN" });
+      user.role = "ADMIN";
+    }
+
+    const token = generateToken(user);
+    const userPayload =
+      user && typeof user.toObject === "function" ? user.toObject() : { ...user };
+
+    return res.status(200).json({
+      success: true,
+      message: "Login successful",
+      user: {
+        ...userPayload,
+        isAdmin: true,
+      },
+      token,
+    });
+  } catch (error) {
+    console.error("Admin login error:", error?.message || error);
+    logError(error, req, 500, "auth.controller - handleAdminLogin");
+    return res.status(500).json({
+      success: false,
+      message: "Could not sign in. Please try again.",
     });
   }
 };

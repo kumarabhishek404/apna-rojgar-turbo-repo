@@ -18,7 +18,10 @@ import {
   handleExportServices,
   updateServiceListingFeature,
   updateAdminServiceStatus,
+  createAdminUser,
+  createAdminService,
 } from "../controllers/admin.controller.js";
+import { getAdminServiceMatches } from "../controllers/adminServiceMatches.controller.js";
 import { verifyToken } from "../middlewares/auth.middleware.js";
 import checkAdmin from "../middlewares/checkRole.middleware.js";
 import userStatus from "../middlewares/userStatus.middleware.js";
@@ -97,6 +100,14 @@ router.get(
   getAdminAllServices
 );
 
+router.get(
+  "/services/:id/matches",
+  verifyToken,
+  userStatus,
+  checkAdmin,
+  getAdminServiceMatches
+);
+
 router.patch(
   "/services/:id/listing-feature",
   verifyToken,
@@ -112,5 +123,8 @@ router.patch(
   checkAdmin,
   updateAdminServiceStatus
 );
+
+router.post("/users", verifyToken, userStatus, checkAdmin, createAdminUser);
+router.post("/services", verifyToken, userStatus, checkAdmin, createAdminService);
 
 export default router;

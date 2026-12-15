@@ -67,23 +67,6 @@ const PromotionChoiceModal: React.FC<PromotionChoiceModalProps> = ({
             </CustomText>
           </View>
 
-          {(process.env.EXPO_PUBLIC_CASHFREE_ENV || "SANDBOX").toUpperCase() !== "PRODUCTION" ? (
-            <View style={styles.sandboxBox}>
-              <CustomText textAlign="left" baseFont={12} fontWeight="800" color="#92400E">
-                {t("cashfreeSandboxTitle")}
-              </CustomText>
-              <CustomText textAlign="left" baseFont={12} color="#92400E" style={styles.sandboxText}>
-                {t("cashfreeSandboxUpiHint")}
-              </CustomText>
-              <CustomText textAlign="left" baseFont={12} fontWeight="800" color="#047857">
-                testsuccess@gocash
-              </CustomText>
-              <CustomText textAlign="left" baseFont={11} color="#92400E" style={styles.sandboxText}>
-                {t("cashfreeSandboxCardHint")}
-              </CustomText>
-            </View>
-          ) : null}
-
           <TouchableOpacity
             style={[styles.optionCard, styles.promoteCard]}
             onPress={onPromote}
@@ -202,18 +185,6 @@ const styles = StyleSheet.create({
   benefitText: {
     flex: 1,
     lineHeight: 19,
-  },
-  sandboxBox: {
-    backgroundColor: "#FFFBEB",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#FDE68A",
-    padding: 12,
-    marginBottom: 14,
-    gap: 6,
-  },
-  sandboxText: {
-    lineHeight: 18,
   },
   optionCard: {
     borderWidth: 1,
