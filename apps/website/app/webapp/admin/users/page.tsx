@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/lib/auth";
+import { fetchAdminUserProfile } from "@/lib/adminUserProfile";
 import { useAdminAccess } from "@/components/webapp/admin/useAdminAccess";
 import InfiniteScrollSentinel from "@/components/webapp/admin/InfiniteScrollSentinel";
 import CityFilterSelect from "@/components/filters/CityFilterSelect";
@@ -134,14 +135,12 @@ function AdminUsersPageInner() {
   useEffect(() => {
     if (access !== "allowed" || !linkedUserId) return;
     let cancelled = false;
-    apiRequest<{ data?: AdminUserRecord }>(`/admin/users/${linkedUserId}`)
-      .then((res) => {
-        if (!cancelled && res?.data) setSelectedUser(res.data);
+    fetchAdminUserProfile(linkedUserId)
+      .then((user) => {
+        if (!cancelled && user) setSelectedUser(user);
       })
-      .catch((e) => {
-        if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to open user details");
-        }
+      .catch(() => {
+        if (!cancelled) setSelectedUser(null);
       });
     return () => {
       cancelled = true;

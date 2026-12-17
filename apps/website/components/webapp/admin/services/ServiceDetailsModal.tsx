@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { apiRequest } from "@/lib/auth";
+import { fetchAdminUserProfile } from "@/lib/adminUserProfile";
 import { getPromotionConfig } from "@/lib/payment";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { isListingFeatureActive } from "@/lib/serviceListingFeature";
@@ -164,11 +165,34 @@ export default function ServiceDetailsModal({
     template: EmployerWhatsappTemplateId;
   }>({ open: false, template: "follow_up" });
   const [promotionAmount, setPromotionAmount] = useState<number | undefined>();
+  const [fetchedGender, setFetchedGender] = useState<{
+    id: string;
+    gender: string;
+  } | null>(null);
+  const employerGender =
+    String(employer?.gender || "").trim() ||
+    (fetchedGender?.id === employer?._id ? fetchedGender.gender : "");
 
   const canCancel = status === "HIRING" || status === "PENDING";
   const canReactivate = status === "CANCELLED" && service.bookingType !== "direct";
   const dialogBusy =
     confirmAction !== null || composer.open || matchComposerOpen;
+
+  useEffect(() => {
+    const id = employer?._id;
+    if (!id || String(employer?.gender || "").trim()) return;
+    let cancelled = false;
+    void fetchAdminUserProfile(id)
+      .then((user) => {
+        if (!cancelled) {
+          setFetchedGender({ id, gender: String(user?.gender || "") });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [employer?._id, employer?.gender]);
 
   useEffect(() => {
     let cancelled = false;
@@ -240,7 +264,7 @@ export default function ServiceDetailsModal({
       address: service.address,
       applicantCount: applicants.length,
       promotionAmount,
-      gender: employer?.gender,
+      gender: employerGender,
     };
     return EMPLOYER_WHATSAPP_TEMPLATES.map((template) => ({
       id: template.id,
@@ -254,7 +278,7 @@ export default function ServiceDetailsModal({
     service.address,
     applicants.length,
     promotionAmount,
-    employer?.gender,
+    employerGender,
   ]);
 
   const tabs: Array<{ id: TabId; label: string; count?: number }> = [
@@ -810,7 +834,7 @@ function OverviewTab({
 
                 <div className="mt-3">
                   <InfoRow label={t("mobileNumber", "Mobile")} value={stringValue(employer.mobile)} copy />
-                  <InfoRow label={t("gender", "Gender")} value={genderLabel(employer.gender)} />
+                  <InfoRow label={t("gender", "Gender")} value={genderLabel(employerGender)} />
                   <InfoRow label={t("email", "Email")} value={stringValue(employer.email?.value)} copy />
                   <InfoRow label={t("registrationSource", "Registration source")} value={localizedLabel(t, employer.registrationSource)} />
                   <InfoRow label={t("address", "Address")} value={stringValue(employer.address)} copy />

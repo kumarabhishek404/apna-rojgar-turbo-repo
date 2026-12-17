@@ -49,10 +49,15 @@ export default function WhatsappComposerDialog({
     templates[0]?.id ||
     "";
   const [templateId, setTemplateId] = useState(firstId);
-  const [message, setMessage] = useState(
-    () => templates.find((item) => item.id === firstId)?.build() ?? "",
-  );
+  const built =
+    templates.find((item) => item.id === templateId)?.build() ?? "";
+  const [message, setMessage] = useState(built);
+  const [dirty, setDirty] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!dirty) setMessage(built);
+  }, [built, dirty]);
 
   const chat = useMemo(
     () => whatsappChatUrl(countryCode, mobile, message),
@@ -68,6 +73,7 @@ export default function WhatsappComposerDialog({
   }, [onClose]);
 
   const pickTemplate = (id: string) => {
+    setDirty(false);
     setTemplateId(id);
     setMessage(templates.find((item) => item.id === id)?.build() ?? "");
   };
@@ -168,7 +174,10 @@ export default function WhatsappComposerDialog({
             <div className="rounded-2xl bg-[#e7ddd3] p-3">
               <textarea
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(e) => {
+                  setDirty(true);
+                  setMessage(e.target.value);
+                }}
                 rows={12}
                 className="w-full resize-y rounded-2xl rounded-tr-sm bg-[#dcf8c6] p-3 text-sm leading-relaxed text-slate-900 shadow-sm outline-none ring-[#128C7E] focus:ring-2"
               />
