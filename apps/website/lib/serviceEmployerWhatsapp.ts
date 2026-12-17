@@ -16,6 +16,8 @@ export type EmployerWhatsappContext = {
   jobId?: string;
   address?: string;
   applicantCount: number;
+  /** Current paid-promotion price in rupees, when the config has loaded. */
+  promotionAmount?: number;
 };
 
 export type EmployerWhatsappTemplate = {
@@ -44,6 +46,11 @@ function workLine(ctx: EmployerWhatsappContext) {
 
 const SIGN_OFF = `— टीम *अपना रोजगार* 🙏`;
 
+function rupee(amount?: number) {
+  const value = Number(amount);
+  return Number.isFinite(value) && value > 0 ? `₹${value}` : "";
+}
+
 export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
   {
     id: "follow_up",
@@ -64,9 +71,10 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
   },
   {
     id: "need_more_applicants",
-    label: "More applicants",
-    build: (ctx) =>
-      [
+    label: "Paid promotion",
+    build: (ctx) => {
+      const price = rupee(ctx.promotionAmount);
+      return [
         `नमस्ते ${greeting(ctx.employerName)}! 🙏`,
         ``,
         `आपका ${workLine(ctx)} *अपना रोजगार* पर लाइव है।`,
@@ -74,14 +82,19 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
           ? `अभी तक *${ctx.applicantCount}* अप्लाई आए हैं।`
           : `अभी तक कोई अप्लाई नहीं आया है।`,
         ``,
-        `*ज़्यादा वर्कर पाने के लिए:*`,
-        `• काम का *पता और सैलरी* सही भरें`,
-        `• *पेड प्रमोशन* से आपका काम और ज़्यादा लोगों तक पहुँचेगा`,
+        price ? `*पेड प्रमोशन — ${price}*` : `*पेड प्रमोशन*`,
+        `इससे आपकी ज़रूरत और ज़्यादा वर्कर तक पहुँच *सकती* है। अप्लाई की *गारंटी नहीं* है — मौका बढ़ता है, पक्का नहीं।`,
         ``,
-        `चाहें तो हम आपके काम को ऐप में *फ़ीचर* भी कर सकते हैं। बताइए!`,
+        price ? `*${price} में हम ये करेंगे:*` : `*हम ये करेंगे:*`,
+        `• आपकी ज़रूरत का *पोस्टर* बनाकर हमारे *सोशल मीडिया* पर डालेंगे`,
+        `• इस काम को ऐप में *15 दिन* के लिए *फ़ीचर* करेंगे`,
+        `• इसे हमारे *WhatsApp ग्रुप* में शेयर करेंगे`,
+        ``,
+        `अगर आप यह प्रमोशन करवाना चाहते हैं, तो इसी चैट पर *हाँ* लिखें।`,
         ``,
         SIGN_OFF,
-      ].join("\n"),
+      ].join("\n");
+    },
   },
   {
     id: "cancelled",
