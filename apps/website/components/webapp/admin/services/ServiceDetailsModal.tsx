@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { apiRequest } from "@/lib/auth";
+import { getPromotionConfig } from "@/lib/payment";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { isListingFeatureActive } from "@/lib/serviceListingFeature";
 import WhatsappComposerDialog from "@/components/webapp/admin/WhatsappComposerDialog";
@@ -154,6 +155,21 @@ export default function ServiceDetailsModal({
     open: boolean;
     template: EmployerWhatsappTemplateId;
   }>({ open: false, template: "follow_up" });
+  const [promotionAmount, setPromotionAmount] = useState<number | undefined>();
+
+  useEffect(() => {
+    let cancelled = false;
+    getPromotionConfig()
+      .then((config) => {
+        if (!cancelled && Number(config?.amount) > 0) {
+          setPromotionAmount(config.amount);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const canCancel = status === "HIRING" || status === "PENDING";
   const canReactivate = status === "CANCELLED" && service.bookingType !== "direct";
@@ -217,13 +233,21 @@ export default function ServiceDetailsModal({
       jobId: service.jobID,
       address: service.address,
       applicantCount: applicants.length,
+      promotionAmount,
     };
     return EMPLOYER_WHATSAPP_TEMPLATES.map((template) => ({
       id: template.id,
       label: template.label,
       build: () => buildEmployerWhatsappMessage(template.id, ctx),
     }));
-  }, [employer?.name, workTitle, service.jobID, service.address, applicants.length]);
+  }, [
+    employer?.name,
+    workTitle,
+    service.jobID,
+    service.address,
+    applicants.length,
+    promotionAmount,
+  ]);
 
   const tabs: Array<{ id: TabId; label: string; count?: number }> = [
     { id: "overview", label: t("overview", "Overview") },
