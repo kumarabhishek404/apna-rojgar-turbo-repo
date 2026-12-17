@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/lib/auth";
 import { useAdminAccess } from "@/components/webapp/admin/useAdminAccess";
@@ -18,7 +18,7 @@ import {
 } from "@/lib/userVerification";
 import { formatJoinExact, formatJoinLabel } from "@/lib/joinDateLabel";
 
-export default function AdminUsersPage() {
+function AdminUsersPageInner() {
   const access = useAdminAccess();
   const { t } = useLanguage();
   const router = useRouter();
@@ -438,6 +438,20 @@ export default function AdminUsersPage() {
         />
       ) : null}
     </section>
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense
+      fallback={
+        <section className="rounded-2xl bg-white p-6 text-sm text-slate-500">
+          Loading users…
+        </section>
+      }
+    >
+      <AdminUsersPageInner />
+    </Suspense>
   );
 }
 
