@@ -141,9 +141,10 @@ export default function AdminUserDetailsModal({
           buildUserWhatsappMessage(template.id, {
             name: user.name,
             role: user.role,
+            gender: user.gender,
           }),
       })),
-    [user.name, user.role],
+    [user.name, user.role, user.gender],
   );
 
   const callHref = user.mobile

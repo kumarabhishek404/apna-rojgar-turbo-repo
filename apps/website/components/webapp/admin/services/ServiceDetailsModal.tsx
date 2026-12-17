@@ -88,6 +88,14 @@ function formatDateTime(value?: string) {
   });
 }
 
+function genderLabel(value?: string) {
+  const key = String(value || "").trim().toLowerCase();
+  if (key === "male" || key === "m") return "Male";
+  if (key === "female" || key === "f") return "Female";
+  if (key === "other") return "Other";
+  return stringValue(value);
+}
+
 function initialOf(name?: string, fallback = "?") {
   return (name || fallback).trim().slice(0, 1).toUpperCase() || fallback;
 }
@@ -157,24 +165,22 @@ export default function ServiceDetailsModal({
   }>({ open: false, template: "follow_up" });
   const [promotionAmount, setPromotionAmount] = useState<number | undefined>();
 
-  useEffect(() => {
-    let cancelled = false;
-    getPromotionConfig()
-      .then((config) => {
-        if (!cancelled && Number(config?.amount) > 0) {
-          setPromotionAmount(config.amount);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const canCancel = status === "HIRING" || status === "PENDING";
   const canReactivate = status === "CANCELLED" && service.bookingType !== "direct";
   const dialogBusy =
     confirmAction !== null || composer.open || matchComposerOpen;
+
+  useEffect(() => {
+    let cancelled = false;
+    void getPromotionConfig()
+      .then((config) => {
+        if (!cancelled && config?.amount) setPromotionAmount(config.amount);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -234,6 +240,7 @@ export default function ServiceDetailsModal({
       address: service.address,
       applicantCount: applicants.length,
       promotionAmount,
+      gender: employer?.gender,
     };
     return EMPLOYER_WHATSAPP_TEMPLATES.map((template) => ({
       id: template.id,
@@ -247,6 +254,7 @@ export default function ServiceDetailsModal({
     service.address,
     applicants.length,
     promotionAmount,
+    employer?.gender,
   ]);
 
   const tabs: Array<{ id: TabId; label: string; count?: number }> = [
@@ -787,10 +795,22 @@ function OverviewTab({
                       {t("call", "Call")}
                     </a>
                   ) : null}
+                  {employer._id ? (
+                    <a
+                      href={`/admin/users?user=${encodeURIComponent(employer._id)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#22409a]/25 bg-white px-3 py-2 text-sm font-semibold text-[#22409a] transition hover:bg-[#eef3ff]"
+                    >
+                      <ExternalLink size={15} />
+                      {t("openFullDetails", "Full details")}
+                    </a>
+                  ) : null}
                 </div>
 
                 <div className="mt-3">
                   <InfoRow label={t("mobileNumber", "Mobile")} value={stringValue(employer.mobile)} copy />
+                  <InfoRow label={t("gender", "Gender")} value={genderLabel(employer.gender)} />
                   <InfoRow label={t("email", "Email")} value={stringValue(employer.email?.value)} copy />
                   <InfoRow label={t("registrationSource", "Registration source")} value={localizedLabel(t, employer.registrationSource)} />
                   <InfoRow label={t("address", "Address")} value={stringValue(employer.address)} copy />

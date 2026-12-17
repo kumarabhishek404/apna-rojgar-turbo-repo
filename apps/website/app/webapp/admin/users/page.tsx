@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/lib/auth";
 import { useAdminAccess } from "@/components/webapp/admin/useAdminAccess";
 import InfiniteScrollSentinel from "@/components/webapp/admin/InfiniteScrollSentinel";
@@ -20,6 +21,9 @@ import { formatJoinExact, formatJoinLabel } from "@/lib/joinDateLabel";
 export default function AdminUsersPage() {
   const access = useAdminAccess();
   const { t } = useLanguage();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const linkedUserId = searchParams.get("user") || "";
   const [rows, setRows] = useState<AdminUserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -126,6 +130,32 @@ export default function AdminUsersPage() {
   useEffect(() => {
     setActionMessage("");
   }, [selectedUser?._id]);
+
+  useEffect(() => {
+    if (access !== "allowed" || !linkedUserId) return;
+    let cancelled = false;
+    apiRequest<{ data?: AdminUserRecord }>(`/admin/users/${linkedUserId}`)
+      .then((res) => {
+        if (!cancelled && res?.data) setSelectedUser(res.data);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "Failed to open user details");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [access, linkedUserId]);
+
+  const closeUserDetails = () => {
+    setSelectedUser(null);
+    if (!linkedUserId) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("user");
+    const next = params.toString();
+    router.replace(next ? `/admin/users?${next}` : "/admin/users");
+  };
 
   const handleVerificationChange = async (verification: VerificationStatus) => {
     if (!selectedUser?._id) return;
@@ -393,7 +423,7 @@ export default function AdminUsersPage() {
         <AdminUserDetailsModal
           key={selectedUser._id}
           user={selectedUser}
-          onClose={() => setSelectedUser(null)}
+          onClose={closeUserDetails}
           onVerificationChange={handleVerificationChange}
           verificationSaving={verificationSaving}
           message={actionMessage}

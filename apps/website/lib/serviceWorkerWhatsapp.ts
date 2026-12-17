@@ -12,6 +12,7 @@ export type WorkerWorkSkill = {
 
 export type WorkerWorkContext = {
   workerName?: string;
+  gender?: string;
   workTitle: string;
   jobId?: string;
   address?: string;
@@ -35,10 +36,17 @@ function firstName(name?: string) {
   return first || "";
 }
 
-function greeting(name?: string) {
+function honorific(gender?: string) {
+  const value = String(gender || "").trim().toLowerCase();
+  if (value === "female" || value === "f") return "Mam";
+  return "Sir";
+}
+
+function greeting(name?: string, gender?: string) {
   const who = firstName(name);
-  if (!who || who.toLowerCase() === "unnamed") return "*sir*";
-  return `*${who} sir*`;
+  const title = honorific(gender);
+  if (!who || who.toLowerCase() === "unnamed") return `*${title}*`;
+  return `*${who} ${title}*`;
 }
 
 function workLine(ctx: WorkerWorkContext) {
@@ -79,7 +87,7 @@ export const WORKER_WORK_TEMPLATES: WorkerWorkTemplate[] = [
     label: "Work details",
     build: (ctx) => {
       const lines = [
-        `नमस्ते ${greeting(ctx.workerName)}! 🙏`,
+        `नमस्ते ${greeting(ctx.workerName, ctx.gender)}! 🙏`,
         ``,
         `*अपना रोजगार* पर आपके स्किल के हिसाब से एक काम है:`,
         ``,
@@ -105,7 +113,7 @@ export const WORKER_WORK_TEMPLATES: WorkerWorkTemplate[] = [
     label: "Connect",
     build: (ctx) =>
       [
-        `नमस्ते ${greeting(ctx.workerName)}! 🙏`,
+        `नमस्ते ${greeting(ctx.workerName, ctx.gender)}! 🙏`,
         ``,
         `हम *अपना रोजगार* टीम से हैं। आपके स्किल और जगह के हिसाब से एक काम मिला है — ${workLine(ctx)}।`,
         ``,
@@ -117,7 +125,7 @@ export const WORKER_WORK_TEMPLATES: WorkerWorkTemplate[] = [
   {
     id: "custom",
     label: "Blank message",
-    build: (ctx) => `नमस्ते ${greeting(ctx.workerName)}! 🙏\n\n`,
+    build: (ctx) => `नमस्ते ${greeting(ctx.workerName, ctx.gender)}! 🙏\n\n`,
   },
 ];
 

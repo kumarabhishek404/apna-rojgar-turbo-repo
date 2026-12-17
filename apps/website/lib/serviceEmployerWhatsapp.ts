@@ -6,6 +6,7 @@
 export type EmployerWhatsappTemplateId =
   | "follow_up"
   | "need_more_applicants"
+  | "requirement_fulfilled"
   | "cancelled"
   | "reactivated"
   | "custom";
@@ -18,6 +19,7 @@ export type EmployerWhatsappContext = {
   applicantCount: number;
   /** Current paid-promotion price in rupees, when the config has loaded. */
   promotionAmount?: number;
+  gender?: string;
 };
 
 export type EmployerWhatsappTemplate = {
@@ -34,9 +36,17 @@ function firstName(name?: string) {
   return first || "sir";
 }
 
-function greeting(name?: string) {
+function honorific(gender?: string) {
+  const value = String(gender || "").trim().toLowerCase();
+  if (value === "female" || value === "f") return "Mam";
+  return "Sir";
+}
+
+function greeting(name?: string, gender?: string) {
   const who = firstName(name);
-  return who.toLowerCase() === "sir" ? "*sir*" : `*${who} sir*`;
+  const title = honorific(gender);
+  if (!who || who.toLowerCase() === "sir") return `*${title}*`;
+  return `*${who} ${title}*`;
 }
 
 function workLine(ctx: EmployerWhatsappContext) {
@@ -57,7 +67,7 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
     label: "Follow-up",
     build: (ctx) =>
       [
-        `नमस्ते ${greeting(ctx.employerName)}! 🙏`,
+        `नमस्ते ${greeting(ctx.employerName, ctx.gender)}! 🙏`,
         ``,
         `आपने *अपना रोजगार* पर ${workLine(ctx)} पोस्ट किया था।`,
         ctx.applicantCount > 0
@@ -75,7 +85,7 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
     build: (ctx) => {
       const price = rupee(ctx.promotionAmount);
       return [
-        `नमस्ते ${greeting(ctx.employerName)}! 🙏`,
+        `नमस्ते ${greeting(ctx.employerName, ctx.gender)}! 🙏`,
         ``,
         `आपका ${workLine(ctx)} *अपना रोजगार* पर लाइव है।`,
         ctx.applicantCount > 0
@@ -83,11 +93,11 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
           : `अभी तक कोई अप्लाई नहीं आया है।`,
         ``,
         price ? `*पेड प्रमोशन — ${price}*` : `*पेड प्रमोशन*`,
-        `इससे आपकी ज़रूरत और ज़्यादा वर्कर तक पहुँच *सकती* है। अप्लाई की *गारंटी नहीं* है — मौका बढ़ता है, पक्का नहीं।`,
+        `इससे आपकी ज़रूरत और ज़्यादा वर्कर तक पहुँच *सकती* है। — मौका बढ़ता है।`,
         ``,
         price ? `*${price} में हम ये करेंगे:*` : `*हम ये करेंगे:*`,
-        `• आपकी ज़रूरत का *पोस्टर* बनाकर हमारे *सोशल मीडिया* पर डालेंगे`,
         `• इस काम को ऐप में *15 दिन* के लिए *फ़ीचर* करेंगे`,
+        `• आपकी ज़रूरत का *पोस्टर* बनाकर हमारे *सोशल मीडिया* पर डालेंगे`,
         `• इसे हमारे *WhatsApp ग्रुप* में शेयर करेंगे`,
         ``,
         `अगर आप यह प्रमोशन करवाना चाहते हैं, तो इसी चैट पर *हाँ* लिखें।`,
@@ -97,11 +107,35 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
     },
   },
   {
+    id: "requirement_fulfilled",
+    label: "Requirement filled?",
+    build: (ctx) => {
+      const jobId =
+        ctx.jobId && ctx.jobId !== "-" ? ctx.jobId : "";
+      return [
+        `नमस्ते ${greeting(ctx.employerName, ctx.gender)}! 🙏`,
+        ``,
+        `आपने *अपना रोजगार (Apna Rojgar)* ऐप पर ${ctx.workTitle || "काम"} के लिए एक जॉब पोस्ट की थी।`,
+        ``,
+        jobId ? `📌 *Job ID:* ${jobId}` : "",
+        jobId ? `` : "",
+        `हम आपसे जानना चाहते हैं कि क्या आपकी यह आवश्यकता पूरी हो गई है? क्या आपको सही वर्कर मिल गया है?`,
+        ``,
+        `कृपया हमें अपना फीडबैक जरूर दें। इससे हमें आपकी बेहतर सहायता करने और Apna Rojgar की सेवाओं को बेहतर बनाने में मदद मिलेगी। 😊`,
+        ``,
+        `धन्यवाद!`,
+        `*Team Apna Rojgar* 🤝`,
+      ]
+        .filter((line, index, lines) => !(line === "" && lines[index - 1] === ""))
+        .join("\n");
+    },
+  },
+  {
     id: "cancelled",
     label: "Work cancelled",
     build: (ctx) =>
       [
-        `नमस्ते ${greeting(ctx.employerName)}! 🙏`,
+        `नमस्ते ${greeting(ctx.employerName, ctx.gender)}! 🙏`,
         ``,
         `आपका ${workLine(ctx)} *अपना रोजगार* पर *रद्द (Cancel)* कर दिया गया है।`,
         ``,
@@ -115,7 +149,7 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
     label: "Work re-activated",
     build: (ctx) =>
       [
-        `नमस्ते ${greeting(ctx.employerName)}! 🙏`,
+        `नमस्ते ${greeting(ctx.employerName, ctx.gender)}! 🙏`,
         ``,
         `आपका ${workLine(ctx)} *अपना रोजगार* पर फिर से *चालू (Active)* कर दिया गया है।`,
         ``,
@@ -127,7 +161,7 @@ export const EMPLOYER_WHATSAPP_TEMPLATES: EmployerWhatsappTemplate[] = [
   {
     id: "custom",
     label: "Blank message",
-    build: (ctx) => `नमस्ते ${greeting(ctx.employerName)}! 🙏\n\n`,
+    build: (ctx) => `नमस्ते ${greeting(ctx.employerName, ctx.gender)}! 🙏\n\n`,
   },
 ];
 

@@ -281,6 +281,7 @@ function publicWorker(worker, district) {
     mobile: worker?.mobile || "",
     countryCode: worker?.countryCode || "91",
     role: worker?.role || "WORKER",
+    gender: worker?.gender || "",
     address: worker?.address || "",
     district: district || "",
     profilePicture: worker?.profilePicture || "",

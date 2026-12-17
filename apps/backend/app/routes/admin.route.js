@@ -9,6 +9,7 @@ import {
   getAdminNotifications,
   getAdminPromotionPayments,
   getAllUsers,
+  getAdminUser,
   getAdminUserCities,
   getAdminUserSkills,
   handleActivateUser,
@@ -43,6 +44,7 @@ router.patch(
 );
 
 router.get("/all-users", verifyToken, userStatus, checkAdmin, getAllUsers);
+router.get("/users/:userId", verifyToken, userStatus, checkAdmin, getAdminUser);
 router.get("/user-cities", verifyToken, userStatus, checkAdmin, getAdminUserCities);
 router.get("/user-skills", verifyToken, userStatus, checkAdmin, getAdminUserSkills);
 router.get("/error-logs", verifyToken, userStatus, checkAdmin, getAdminErrorLogs);

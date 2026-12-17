@@ -12,7 +12,7 @@ import {
 
 const WORKER_ROLES = ["WORKER"];
 const WORKER_FIELDS =
-  "name mobile countryCode role address geoLocation profilePicture status skills rating";
+  "name mobile countryCode role gender address geoLocation profilePicture status skills rating";
 
 function appliedUserIds(service) {
   const ids = [];

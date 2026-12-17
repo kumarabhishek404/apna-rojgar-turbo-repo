@@ -16,6 +16,7 @@ export type UserWhatsappTemplateId =
 export type UserWhatsappContext = {
   name?: string;
   role?: string;
+  gender?: string;
 };
 
 export type UserWhatsappTemplate = {
@@ -26,13 +27,20 @@ export type UserWhatsappTemplate = {
 
 const SIGN_OFF = `— टीम *अपना रोजगार* 🙏`;
 
-function greeting(name?: string) {
+function honorific(gender?: string) {
+  const value = String(gender || "").trim().toLowerCase();
+  if (value === "female" || value === "f") return "Mam";
+  return "Sir";
+}
+
+function greeting(name?: string, gender?: string) {
   const first = String(name || "")
     .trim()
     .split(/\s+/)
     .find(Boolean);
-  if (!first || first.toLowerCase() === "unnamed") return "*sir*";
-  return `*${first} sir*`;
+  const title = honorific(gender);
+  if (!first || first.toLowerCase() === "unnamed") return `*${title}*`;
+  return `*${first} ${title}*`;
 }
 
 function profileTips(role?: string) {
@@ -60,14 +68,14 @@ export const USER_WHATSAPP_TEMPLATES: UserWhatsappTemplate[] = [
   {
     id: "welcome",
     label: "Welcome",
-    build: (ctx) => buildNewUserWhatsappWelcome(ctx.name, ctx.role),
+    build: (ctx) => buildNewUserWhatsappWelcome(ctx.name, ctx.role, ctx.gender),
   },
   {
     id: "complete_profile",
     label: "Complete profile",
     build: (ctx) =>
       [
-        `नमस्ते ${greeting(ctx.name)}! 🙏`,
+        `नमस्ते ${greeting(ctx.name, ctx.gender)}! 🙏`,
         ``,
         `आपकी *अपना रोजगार* प्रोफ़ाइल अभी अधूरी है।`,
         ``,
@@ -84,7 +92,7 @@ export const USER_WHATSAPP_TEMPLATES: UserWhatsappTemplate[] = [
     label: "Verified",
     build: (ctx) =>
       [
-        `बधाई हो ${greeting(ctx.name)}! 🎉`,
+        `बधाई हो ${greeting(ctx.name, ctx.gender)}! 🎉`,
         ``,
         `आपकी *अपना रोजगार* प्रोफ़ाइल अब *वेरिफ़ाइड ✅* हो गई है।`,
         ``,
@@ -98,7 +106,7 @@ export const USER_WHATSAPP_TEMPLATES: UserWhatsappTemplate[] = [
     label: "Account re-activated",
     build: (ctx) =>
       [
-        `नमस्ते ${greeting(ctx.name)}! 🙏`,
+        `नमस्ते ${greeting(ctx.name, ctx.gender)}! 🙏`,
         ``,
         `आपका *अपना रोजगार* अकाउंट फिर से *चालू (Active)* कर दिया गया है।`,
         ``,
@@ -112,7 +120,7 @@ export const USER_WHATSAPP_TEMPLATES: UserWhatsappTemplate[] = [
     label: "Account suspended",
     build: (ctx) =>
       [
-        `नमस्ते ${greeting(ctx.name)}! 🙏`,
+        `नमस्ते ${greeting(ctx.name, ctx.gender)}! 🙏`,
         ``,
         `आपका *अपना रोजगार* अकाउंट अभी *निलंबित (Suspended)* है।`,
         ``,
@@ -124,7 +132,7 @@ export const USER_WHATSAPP_TEMPLATES: UserWhatsappTemplate[] = [
   {
     id: "custom",
     label: "Blank message",
-    build: (ctx) => `नमस्ते ${greeting(ctx.name)}! 🙏\n\n`,
+    build: (ctx) => `नमस्ते ${greeting(ctx.name, ctx.gender)}! 🙏\n\n`,
   },
 ];
 

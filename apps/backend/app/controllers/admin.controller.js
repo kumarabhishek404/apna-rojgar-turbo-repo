@@ -259,6 +259,40 @@ export const handleUpdateUserVerification = async (req, res) => {
   }
 };
 
+/** GET /admin/users/:userId — one user for the admin details popup. */
+export const getAdminUser = async (req, res) => {
+  const { userId } = req.params;
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Valid user ID is required",
+    });
+  }
+
+  try {
+    const user = await User.findById(userId)
+      .select("-password -emailVerificationCode -emailVerificationCodeExpires")
+      .lean();
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "User fetched successfully",
+      data: user,
+    });
+  } catch (error) {
+    logError(error, req, 500);
+    return res.status(500).json({
+      success: false,
+      message: error?.message || "Failed to fetch user",
+    });
+  }
+};
+
 export const getAllUsers = async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
   const limit = Math.min(parseInt(req.query.limit, 10) || 20, 100);
@@ -1247,7 +1281,7 @@ export const getAdminAllServices = async (req, res) => {
         .limit(limit)
         .populate(
           "employer",
-          "name mobile countryCode role address profilePicture status registrationSource email verification",
+          "name mobile countryCode role gender address profilePicture status registrationSource email verification",
         )
         .populate(
           "bookedWorker",

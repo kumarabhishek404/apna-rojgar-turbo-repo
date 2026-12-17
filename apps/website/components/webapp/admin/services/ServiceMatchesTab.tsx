@@ -47,6 +47,7 @@ type MatchWorker = {
   mobile?: string;
   countryCode?: string;
   role?: string;
+  gender?: string;
   address?: string;
   district?: string;
   profilePicture?: string;
@@ -160,6 +161,7 @@ function workContext(
 ): WorkerWorkContext {
   return {
     workerName: match.worker.name,
+    gender: match.worker.gender,
     workTitle,
     jobId: service.jobID,
     address: service.address,

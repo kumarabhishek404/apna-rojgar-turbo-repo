@@ -7,6 +7,7 @@ export type AdminPerson = {
   address?: string;
   profilePicture?: string;
   status?: string;
+  gender?: string;
   registrationSource?: string;
   email?: { value?: string; isVerified?: boolean };
 };

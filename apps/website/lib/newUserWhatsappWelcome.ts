@@ -92,9 +92,21 @@ function roleMessage(role: ReturnType<typeof welcomeRole>) {
 }
 
 /** WhatsApp markup (*bold*) ready to paste or send via wa.me. */
-export function buildNewUserWhatsappWelcome(name?: string, role?: string) {
+function welcomeHonorific(gender?: string) {
+  const value = String(gender || "").trim().toLowerCase();
+  if (value === "female" || value === "f") return "Mam";
+  return "Sir";
+}
+
+export function buildNewUserWhatsappWelcome(
+  name?: string,
+  role?: string,
+  gender?: string,
+) {
   const who = welcomeName(name);
-  const greeting = who.toLowerCase() === "sir" ? "*sir*" : `*${who} sir*`;
+  const title = welcomeHonorific(gender);
+  const greeting =
+    !who || who.toLowerCase() === "sir" ? `*${title}*` : `*${who} ${title}*`;
   const roleKey = welcomeRole(role);
   const groupLabel = getWhatsappGroupLabelForRole(roleKey);
   const groupLink = getWhatsappGroupLinkForRole(roleKey);
