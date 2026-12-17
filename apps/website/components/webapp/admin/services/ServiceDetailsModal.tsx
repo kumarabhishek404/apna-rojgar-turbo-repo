@@ -171,7 +171,9 @@ export default function ServiceDetailsModal({
   } | null>(null);
   const employerGender =
     String(employer?.gender || "").trim() ||
-    (fetchedGender?.id === employer?._id ? fetchedGender.gender : "");
+    (fetchedGender && fetchedGender.id === employer?._id
+      ? fetchedGender.gender
+      : "");
 
   const canCancel = status === "HIRING" || status === "PENDING";
   const canReactivate = status === "CANCELLED" && service.bookingType !== "direct";
@@ -497,6 +499,7 @@ export default function ServiceDetailsModal({
             <OverviewTab
               service={service}
               employer={employer}
+              employerGender={employerGender}
               worker={worker}
               onWhatsapp={() => openComposer()}
               t={t}
@@ -615,12 +618,14 @@ export default function ServiceDetailsModal({
 function OverviewTab({
   service,
   employer,
+  employerGender,
   worker,
   onWhatsapp,
   t,
 }: {
   service: AdminService;
   employer: AdminPerson | null;
+  employerGender: string;
   worker: AdminPerson | null;
   onWhatsapp: () => void;
   t: Translate;
